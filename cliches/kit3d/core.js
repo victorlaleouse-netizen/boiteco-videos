@@ -100,6 +100,8 @@ export const SCREEN = new THREE.MeshStandardMaterial({ color: 0x0a0f18, roughnes
 export const BOUNDS = []; // interior rooms: the camera is kept inside them
 export const VIEWS = []; // interior window views (dimmed when dark)
 const GLOWS = []; // ground light pools + halos, visible when dark
+export const LAMPPOSTS = []; // street lamps, kept unbaked so the camera can hide the ones in its way
+export const HALO_LAST = () => GLOWS[GLOWS.length - 1];
 
 // scale a BoxGeometry's uvs so a repeating texture keeps its world size (tile = world units per texture repeat)
 function boxUV(g, w, h, d, tile) {

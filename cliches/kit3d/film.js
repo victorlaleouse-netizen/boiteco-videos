@@ -1,5 +1,5 @@
 // film.js — caméra (cadrages, mouvements, caméra à l'épaule), surcouche SVG (titre, sous-titres, cartes, tampons, gimmick) et boucle du film.
-import { THREE, cam, scene, R, V, clamp, seg, ss, eo, eio, lerp, renderFrame, setShadowFocus, bake, LAMPS, CUR_MOOD, MOODS, sky, BOUNDS } from './core.js';
+import { LAMPPOSTS, THREE, cam, scene, R, V, clamp, seg, ss, eo, eio, lerp, renderFrame, setShadowFocus, bake, LAMPS, CUR_MOOD, MOODS, sky, BOUNDS } from './core.js';
 
 // ---------- camera ----------
 // Portrait 9:16 : c'est la largeur qui limite. Les cadrages sont définis par la largeur de champ au niveau du sujet.
@@ -41,6 +41,15 @@ let NOHAND = false; export function still() { NOHAND = true; }
 export function cuts(list, lt, dur) { let i = 0; for (let j = 0; j < list.length; j++) if (lt >= list[j][0]) i = j; const a = list[i][0], b = i + 1 < list.length ? list[i + 1][0] : (dur ?? a + 4); return list[i][1](lt - a, clamp((lt - a) / Math.max(.01, b - a), 0, 1)); }
 
 // keep the camera inside the room its target is in; when it has to come closer, the lens widens to keep the framing
+const _a = new THREE.Vector2(), _b = new THREE.Vector2(), _q = new THREE.Vector2();
+function distSeg2(qx, qz) { _q.set(qx, qz); const ab = _b.clone().sub(_a); const k = Math.max(0, Math.min(1, _q.clone().sub(_a).dot(ab) / Math.max(1e-6, ab.lengthSq()))); return _a.clone().addScaledVector(ab, k).distanceTo(_q); }
+function hideLampsInTheWay(dark) { // a lamppost never fills the frame
+  const c = cam.position; _a.set(c.x, c.z); _b.set(lastLook.x, lastLook.z);
+  for (const G of LAMPPOSTS) { const px = G.position.x, pz = G.position.z, h = G.userData.head;
+    const near = Math.hypot(px - c.x, pz - c.z) < 6 || Math.hypot(h.x - c.x, h.z - c.z) < 6;
+    const between = Math.min(distSeg2(px, pz), distSeg2(h.x, h.z)) < 1.6 && Math.hypot(px - c.x, pz - c.z) < 30;
+    const show = !(near || between); G.visible = show; if (G.userData.halo) G.userData.halo.visible = show && dark > .3; }
+}
 function clampCam() {
   const l = lastLook; const b = BOUNDS.find(b => l.x > b.x0 && l.x < b.x1 && l.z > b.z0 && l.z < b.z1); if (!b) return;
   const m = .7, p = cam.position; const inside = q => q.x > b.x0 + m && q.x < b.x1 - m && q.z > b.z0 + m && q.z < b.z1 - m && q.y < b.h - m && q.y > .4;
@@ -88,6 +97,7 @@ export function start({ scenes, moods = {}, punch = true }) {
     if (g !== null) { const k = t - g; cam.fov = Math.max(18, cam.fov * (1 - .3 * eo(Math.min(1, k / .25)))); cam.updateProjectionMatrix(); cam.position.x += Math.sin(t * 90) * .05 * Math.max(0, 1 - k * 2); }
     setShadowFocus(lastLook, 26);
     const dark = (MOODS[CUR_MOOD] || MOODS.day)[12]; for (const l of LAMPS) l.visible = (dark > .3 || CUR_MOOD === 'interior') && l.position.distanceTo(cam.position) < 55;
+    hideLampsInTheWay(dark);
     renderFrame(t);
     ov.innerHTML = `<svg viewBox="0 0 1080 1920" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${extra}${titleBanner()}${gimmick(t)}${captions(t)}</svg>`;
   };

@@ -1,6 +1,6 @@
 // props.js — modèles de décor : maisons, arbres, voitures, lampadaires, clôtures, fanions, ballons, mobilier.
 // Toutes les fonctions posent des objets STATIQUES (fusionnés au démarrage) sauf mention « dyn ».
-import { THREE, box, cyl, ball, plane, mat, panel, textTex, glow, lamp, GLASS, BULB, SCREEN, P, rng, pick, STATIC, scene } from './core.js';
+import { LAMPPOSTS, HALO_LAST, THREE, box, cyl, ball, plane, mat, panel, textTex, glow, lamp, GLASS, BULB, SCREEN, P, rng, pick, STATIC, scene } from './core.js';
 
 const grp = (x, z, ry = 0, parent = STATIC) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g); return g; };
 
@@ -82,6 +82,7 @@ export function streetLamp(x, z, ry = 0, o = {}) {
   const p = new THREE.Vector3(0, 0, 1.9).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
   glow(p.x, .06, p.z, 10, 0xffd9a0, { op: .5 }); glow(p.x, 6.4, p.z, 5, 0xffe2b0, { halo: true, op: .55 });
   if (o.light) lamp(p.x, 6.2, p.z, 0xffd9a0, 60, 20);
+  G.traverse(m => { if (m.isMesh) m.userData.dyn = true; }); G.userData.halo = HALO_LAST(); G.userData.head = p.clone(); LAMPPOSTS.push(G);
   return G;
 }
 export function car(x, z, ry = 0, color = 0xc4281c, o = {}) {
